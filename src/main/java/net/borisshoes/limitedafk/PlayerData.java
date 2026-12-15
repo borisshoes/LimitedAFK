@@ -326,8 +326,13 @@ public class PlayerData implements Comparable<PlayerData>, StorableData {
          this.lastActionTimes.put(key, lastActionsTag.getLongOr(key, 0L));
       }
       
-      view.listOrEmpty("moves", Vec3.CODEC).forEach(this.moves::add);
-      view.listOrEmpty("looks", Vec2.CODEC).forEach(this.looks::add);
+      // Read back as the {x,y,z} and {x,y} compounds writeNbt saves them as
+      for(ValueInput move : view.childrenListOrEmpty("moves")){
+         this.moves.add(new Vec3(move.getDoubleOr("x", 0.0), move.getDoubleOr("y", 0.0), move.getDoubleOr("z", 0.0)));
+      }
+      for(ValueInput look : view.childrenListOrEmpty("looks")){
+         this.looks.add(new Vec2(look.getFloatOr("x", 0.0f), look.getFloatOr("y", 0.0f)));
+      }
       this.totalTime = view.getLongOr("totalTime", 0L);
       this.activeTime = view.getLongOr("activeTime", 0L);
       this.afkTime = view.getLongOr("afkTime", 0L);

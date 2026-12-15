@@ -17,14 +17,18 @@ public class ServerGamePacketListenerImplMixin {
    // Actions:
    // Move (Check Regularly), Interact/Use (Use Fabric Events), Player Action, Player Input, Set Held Item
    
-   @Inject(method = "handlePlayerInput", at = @At("HEAD"))
+   // Packets first arrive on the network thread, where this call hands them to the server thread and stops, so the
+   // handlers inject after it to run once, on the server thread
+   private static final String ENSURE_ON_SERVER_THREAD = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V";
+   
+   @Inject(method = "handlePlayerInput", at = @At(value = "INVOKE", target = ENSURE_ON_SERVER_THREAD, shift = At.Shift.AFTER))
    private void limitedafk_onPlayerInput(ServerboundPlayerInputPacket packet, CallbackInfo ci){
       ServerGamePacketListenerImpl handler = (ServerGamePacketListenerImpl) (Object) this;
       ServerPlayer player = handler.player;
       DataAccess.getPlayer(player.getUUID(), PlayerData.KEY).updateActionTime("playerInput", System.currentTimeMillis());
    }
    
-   @Inject(method = "handlePlayerAction", at = @At("HEAD"))
+   @Inject(method = "handlePlayerAction", at = @At(value = "INVOKE", target = ENSURE_ON_SERVER_THREAD, shift = At.Shift.AFTER))
    private void limitedafk_onPlayerAction(ServerboundPlayerActionPacket packet, CallbackInfo ci){
       ServerGamePacketListenerImpl handler = (ServerGamePacketListenerImpl) (Object) this;
       ServerPlayer player = handler.player;

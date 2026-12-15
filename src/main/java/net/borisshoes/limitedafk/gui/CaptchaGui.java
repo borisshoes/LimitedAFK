@@ -63,8 +63,8 @@ public class CaptchaGui extends SimpleGui {
          ItemStack clicked = getGuiElement(index).getItemStack();
          boolean success = mode ? ((TranslatableContents) clicked.getHoverName().getContents()).getKey().equals(goalItem.getDescriptionId()) : clicked.getItem().getDescriptionId().equals(goalItem.getDescriptionId());
          if(success){
+            curAttempt++;
             if(curAttempt < numPuzzles){
-               curAttempt++;
                build();
             }else{
                captchaFail = false;

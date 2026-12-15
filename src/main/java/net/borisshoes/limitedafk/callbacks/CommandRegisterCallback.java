@@ -15,6 +15,7 @@ import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.PermissionLevel;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -35,6 +36,26 @@ public class CommandRegisterCallback {
       return builder.buildFuture();
    }
    
+   // Brigadier picks an exact literal over the player argument, so players named after one of these are looked up in quotes
+   private static final Set<String> PLAYTIME_LITERALS = Set.of("all", "actions");
+   
+   public static CompletableFuture<Suggestions> getPlaytimePlayerSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
+      return suggestPlayerNames(context.getSource().onlinePlayerNames(), PLAYTIME_LITERALS, builder);
+   }
+   
+   // Suggests the names that start with what was typed, in quotes if a quote was typed or the name equals a literal
+   static CompletableFuture<Suggestions> suggestPlayerNames(Collection<String> names, Set<String> literals, SuggestionsBuilder builder){
+      String remaining = builder.getRemaining();
+      boolean quoted = remaining.startsWith("\"");
+      String start = (quoted ? remaining.substring(1) : remaining).toLowerCase(Locale.ROOT);
+      for(String name : new HashSet<>(names)){
+         if(name.toLowerCase(Locale.ROOT).startsWith(start)){
+            builder.suggest(quoted || literals.contains(name) ? "\"" + name + "\"" : name);
+         }
+      }
+      return builder.buildFuture();
+   }
+   
    public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandRegistryAccess, Commands.CommandSelection registrationEnvironment){
       
       dispatcher.register(literal("afklist")
@@ -44,7 +65,7 @@ public class CommandRegisterCallback {
       dispatcher.register(literal("playtime")
             .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(LimitedAFK.MOD_ID, "playtime"), PermissionLevel.ALL))
             .executes(LimitedAFK::playtimeCmd)
-            .then(argument("player", word()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> CommandRegisterCallback.getPlayerSuggestions(ctx, builder)))
+            .then(argument("player", string()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> CommandRegisterCallback.getPlaytimePlayerSuggestions(ctx, builder)))
                   .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(LimitedAFK.MOD_ID, "playtime.others"), PermissionLevel.GAMEMASTERS))
                   .executes(context -> LimitedAFK.playtimePlayerCmd(context, getString(context, "player"))))
             .then(literal("all")

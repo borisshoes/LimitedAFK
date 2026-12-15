@@ -71,7 +71,7 @@ I've partnered with **[RealisticNode](https://realisticnode.com/boris)** for Min
 * `/afklist` Lists the players online, whether each one is AFK or active, and for how long.
 
 ### Admin Commands
-* `/playtime <player>` Shows the playtime of another player. Works for offline players.
+* `/playtime <player>` Shows the playtime of another player. Works for offline players. A player named `all` or `actions` must be put in quotes, as in `/playtime "all"`.
 * `/playtime all` Shows the playtime of every player who has joined the server. The full list is written to the server console, and a message in chat copies it to your clipboard when clicked.
 * `/playtime actions <player>` Shows how long ago an online player last did each kind of action that AFK detection tracks.
 * `/afklevel get <player>` Shows a player's AFK detection level.

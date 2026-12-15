@@ -4,6 +4,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -193,6 +194,36 @@ class PlayerDataTest {
       assertTrue(loaded.isAfk());
       assertEquals(NOW - 5_000L, loaded.getLastActionTime("chatMessage"));
       assertEquals(LimitedAFK.AFKLevel.HIGH, loaded.getAfkLevel());
+   }
+
+   @Test
+   void savedMovesAndLooksLoadBack(){
+      // Data files hold them as {x,y,z} and {x,y} compounds; they only fill while a player is online, so they are put
+      // into the saved form here
+      PlayerData data = new PlayerData(UUID.randomUUID());
+      data.setAfkLevel(LimitedAFK.AFKLevel.HIGH);
+      CompoundTag saved = save(data);
+      ListTag moves = new ListTag();
+      for(int i = 0; i < 3; i++){
+         CompoundTag move = new CompoundTag();
+         move.putDouble("x", 10.5 + i);
+         move.putDouble("y", 64.0);
+         move.putDouble("z", -3.25 * i);
+         moves.add(move);
+      }
+      saved.put("moves", moves);
+      ListTag looks = new ListTag();
+      for(int i = 0; i < 2; i++){
+         CompoundTag look = new CompoundTag();
+         look.putFloat("x", 12.5f * i);
+         look.putFloat("y", -90.0f + i);
+         looks.add(look);
+      }
+      saved.put("looks", looks);
+
+      CompoundTag resaved = save(load(saved));
+      assertEquals(saved, resaved);
+      assertEquals(saved, save(load(resaved)));
    }
 
    @Test

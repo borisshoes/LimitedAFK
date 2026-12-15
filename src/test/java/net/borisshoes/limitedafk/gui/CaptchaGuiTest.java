@@ -101,15 +101,17 @@ class CaptchaGuiTest {
 
    @Test
    void answeringEveryPuzzlePassesTheCaptcha(){
+      // A captcha has 2 to 7 puzzles, and answering that many passes it
       for(boolean mode : MODES){
-         // Pins current behaviour: the first puzzle is not counted, so two puzzles take three answers
-         TestCaptcha gui = new TestCaptcha(mode, 2);
-         for(int i = 0; i < 3; i++){
-            assertFalse(gui.closed);
-            gui.click(answers(gui).getFirst());
+         for(int numPuzzles = 2; numPuzzles <= 7; numPuzzles++){
+            TestCaptcha gui = new TestCaptcha(mode, numPuzzles);
+            for(int i = 0; i < numPuzzles; i++){
+               assertFalse(gui.closed, numPuzzles + " puzzles, answer " + (i + 1));
+               gui.click(answers(gui).getFirst());
+            }
+            assertTrue(gui.closed, numPuzzles + " puzzles");
+            assertFalse(gui.captchaFail, numPuzzles + " puzzles");
          }
-         assertTrue(gui.closed);
-         assertFalse(gui.captchaFail);
       }
    }
 

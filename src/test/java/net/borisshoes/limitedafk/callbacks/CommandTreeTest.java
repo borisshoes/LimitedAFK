@@ -1,6 +1,13 @@
 package net.borisshoes.limitedafk.callbacks;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestion;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import net.borisshoes.limitedafk.LimitedAFK;
 import net.borisshoes.limitedafk.TestConfig;
@@ -10,6 +17,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.ParseBox;
 import net.minecraft.commands.SuggestionBox;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.permissions.PermissionLevel;
@@ -101,5 +109,42 @@ class CommandTreeTest {
       assertEquals(Map.of(node("afklevel.get"), PermissionLevel.GAMEMASTERS), permissionsChecked(dispatcher, "afklevel", "get"));
       assertEquals(Map.of(node("afklevel.reset"), PermissionLevel.GAMEMASTERS), permissionsChecked(dispatcher, "afklevel", "reset"));
       assertEquals(Map.of(node("config"), PermissionLevel.GAMEMASTERS), permissionsChecked(dispatcher, "limitedafk"));
+   }
+
+   @Test
+   void playtimeRunsTheLiteralForABareNameAndLooksUpAQuotedOne() throws IOException{
+      // A player named "all" is looked up with /playtime "all", while /playtime all still lists everyone
+      CommandNode<CommandSourceStack> playtime = registered().getRoot().getChild("playtime");
+      CommandNode<CommandSourceStack> player = playtime.getChild("player");
+      assertEquals(List.of(playtime.getChild("all")), List.copyOf(playtime.getRelevantNodes(new StringReader("all"))));
+      assertEquals(List.of(playtime.getChild("actions")), List.copyOf(playtime.getRelevantNodes(new StringReader("actions Steve"))));
+      assertEquals(List.of(player), List.copyOf(playtime.getRelevantNodes(new StringReader("\"all\""))));
+      assertEquals(List.of(player), List.copyOf(playtime.getRelevantNodes(new StringReader("Steve"))));
+   }
+
+   @Test
+   void playtimePlayerArgumentReadsQuotedAndBareNames() throws CommandSyntaxException, IOException{
+      ArgumentType<?> type = ((ArgumentCommandNode<?, ?>) registered().findNode(List.of("playtime", "player"))).getType();
+      assertEquals("all", type.parse(new StringReader("\"all\"")));
+      assertEquals("Steve_2", type.parse(new StringReader("Steve_2")));
+      assertEquals("all", StringArgument.string().parse(new StringReader("\"all\"")));
+   }
+
+   private static List<String> suggestions(String typed, String... names){
+      SuggestionsBuilder builder = new SuggestionsBuilder("playtime " + typed, "playtime ".length());
+      Suggestions suggestions = CommandRegisterCallback.suggestPlayerNames(List.of(names), Set.of("all", "actions"), builder).join();
+      return suggestions.getList().stream().map(Suggestion::getText).sorted().toList();
+   }
+
+   @Test
+   void playtimeSuggestsNamesThatEqualALiteralInQuotes(){
+      assertEquals(List.of("\"actions\"", "\"all\"", "Alex", "All"), suggestions("", "all", "actions", "Alex", "All"));
+      assertEquals(List.of("\"all\"", "Alex", "All"), suggestions("al", "all", "actions", "Alex", "All", "Steve"));
+   }
+
+   @Test
+   void playtimeSuggestionsSkipATypedQuote(){
+      assertEquals(List.of("\"Alex\"", "\"all\""), suggestions("\"al", "all", "Alex", "Steve"));
+      assertEquals(List.of("\"Steve\""), suggestions("\"", "Steve"));
    }
 }
