@@ -156,21 +156,9 @@ public class PlayerData implements Comparable<PlayerData>, StorableData {
       long millis = curTime - lastUpdate;
       long afkTimer = 1000L * CONFIG.getInt(LimitedAFK.AFK_TIMER);
       
-      int afkCount = 0;
-      boolean lookAfk = curTime - getLastActionTime("playerLook") < afkTimer && getLastActionTime("playerLook") > 0; // Look
-      boolean moveAfk = curTime - getLastActionTime("playerMove") < afkTimer && getLastActionTime("playerMove") > 0; // Move
-      boolean interactAfk = curTime - getLastActionTime("playerInteract") < afkTimer && getLastActionTime("playerInteract") > 0; // Right click
-      boolean actionAfk = curTime - getLastActionTime("playerAction") < afkTimer && getLastActionTime("playerAction") > 0; // Mining / Dropping Item
-      boolean selectAfk = curTime - getLastActionTime("selectSlot") < afkTimer && getLastActionTime("selectSlot") > 0; // Change Equipment
-      boolean chatAfk = curTime - getLastActionTime("chatMessage") < afkTimer && getLastActionTime("chatMessage") > 0; // Sent Message
-      afkCount += lookAfk ? 10 : 0;
-      afkCount += moveAfk ? 4 : 0;
-      afkCount += selectAfk ? 3 : 0;
-      afkCount += interactAfk ? 1 : 0;
-      afkCount += actionAfk ? 1 : 0;
-      afkCount += chatAfk ? 1 : 0;
+      int afkCount = getAfkCount(curTime, afkTimer);
       
-      boolean curAfk = afkCount < (getAfkLevel() == LimitedAFK.AFKLevel.LOW ? 15 : 17);
+      boolean curAfk = afkCount < getAfkThreshold();
       
       if((player.isCreative() || player.isSpectator()) && CONFIG.getBoolean(LimitedAFK.IGNORE_CREATIVE_AND_SPECTATOR)){
          curAfk = false;
@@ -217,7 +205,7 @@ public class PlayerData implements Comparable<PlayerData>, StorableData {
       if(afk){
          afkTime += millis;
          
-         if(CONFIG.getBoolean(LimitedAFK.ENABLED) && 100 * afkTime / totalTime >= CONFIG.getInt(LimitedAFK.ALLOWED_AFK_PERCENTAGE)){
+         if(isOverAfkLimit()){
             if(player instanceof ServerPlayer serverPlayer){
                serverPlayer.connection.disconnect(Component.translatable("text.limitedafk.too_much_afk"));
             }
@@ -227,6 +215,32 @@ public class PlayerData implements Comparable<PlayerData>, StorableData {
       }
       totalTime += millis;
       lastUpdate = curTime;
+   }
+   
+   // Weighted count of the actions done within the AFK timer, the player is AFK while it is below the threshold
+   int getAfkCount(long curTime, long afkTimer){
+      int afkCount = 0;
+      boolean lookAfk = curTime - getLastActionTime("playerLook") < afkTimer && getLastActionTime("playerLook") > 0; // Look
+      boolean moveAfk = curTime - getLastActionTime("playerMove") < afkTimer && getLastActionTime("playerMove") > 0; // Move
+      boolean interactAfk = curTime - getLastActionTime("playerInteract") < afkTimer && getLastActionTime("playerInteract") > 0; // Right click
+      boolean actionAfk = curTime - getLastActionTime("playerAction") < afkTimer && getLastActionTime("playerAction") > 0; // Mining / Dropping Item
+      boolean selectAfk = curTime - getLastActionTime("selectSlot") < afkTimer && getLastActionTime("selectSlot") > 0; // Change Equipment
+      boolean chatAfk = curTime - getLastActionTime("chatMessage") < afkTimer && getLastActionTime("chatMessage") > 0; // Sent Message
+      afkCount += lookAfk ? 10 : 0;
+      afkCount += moveAfk ? 4 : 0;
+      afkCount += selectAfk ? 3 : 0;
+      afkCount += interactAfk ? 1 : 0;
+      afkCount += actionAfk ? 1 : 0;
+      afkCount += chatAfk ? 1 : 0;
+      return afkCount;
+   }
+   
+   int getAfkThreshold(){
+      return getAfkLevel() == LimitedAFK.AFKLevel.LOW ? 15 : 17;
+   }
+   
+   boolean isOverAfkLimit(){
+      return CONFIG.getBoolean(LimitedAFK.ENABLED) && 100 * afkTime / totalTime >= CONFIG.getInt(LimitedAFK.ALLOWED_AFK_PERCENTAGE);
    }
    
    public boolean updateActionTime(String action, long time){

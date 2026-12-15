@@ -3,9 +3,11 @@ package net.borisshoes.limitedafk.gui;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import net.borisshoes.borislib.datastorage.DataAccess;
+import net.borisshoes.borislib.gui.GraphicalItem;
 import net.borisshoes.limitedafk.LimitedAFK;
 import net.borisshoes.limitedafk.PlayerData;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -32,10 +34,15 @@ public class CaptchaGui extends SimpleGui {
    boolean captchaTimeout = false;
    
    public CaptchaGui(ServerPlayer player){
+      this(player, Math.random() > 0.8, 2 + (int) (Math.random() * 6));
+   }
+   
+   // Mode true asks for the item named after the goal, false for the item that looks like it
+   CaptchaGui(ServerPlayer player, boolean mode, int numPuzzles){
       super(MenuType.GENERIC_9x6, player, false);
       
-      mode = Math.random() > 0.8;
-      numPuzzles = 2 + (int) (Math.random() * 6);
+      this.mode = mode;
+      this.numPuzzles = numPuzzles;
       
       setTitle(Component.translatable("text.limitedafk.captcha_title"));
    }
@@ -74,6 +81,7 @@ public class CaptchaGui extends SimpleGui {
       for(int i = 0; i < 9; i++){
          GuiElementBuilder pane = new GuiElementBuilder(Items.STAINED_GLASS_PANE.black());
          pane.setName(Component.translatable("text.limitedafk.captcha_title").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+         pane.setComponent(DataComponents.TOOLTIP_DISPLAY, GraphicalItem.NO_SPLIT_TOOLTIP);
          setSlot(i, pane);
       }
       
@@ -81,6 +89,7 @@ public class CaptchaGui extends SimpleGui {
       
       GuiElementBuilder goalElem = new GuiElementBuilder(goalItem);
       goalElem.setName(Component.translatable(mode ? "text.limitedafk.captcha_goal_name" : "text.limitedafk.captcha_goal_look").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+      goalElem.setComponent(DataComponents.TOOLTIP_DISPLAY, GraphicalItem.NO_SPLIT_TOOLTIP);
       setSlot(4, goalElem);
       
       for(int i = 9; i < getSize(); i++){
@@ -88,6 +97,7 @@ public class CaptchaGui extends SimpleGui {
          Item nameItem = getRandomItem();
          GuiElementBuilder itemElem = new GuiElementBuilder(appearanceItem);
          itemElem.setName(Component.translatable(nameItem.getDescriptionId()).withStyle(ChatFormatting.GREEN));
+         itemElem.setComponent(DataComponents.TOOLTIP_DISPLAY, GraphicalItem.NO_SPLIT_TOOLTIP);
          setSlot(i, itemElem);
       }
       
@@ -100,6 +110,7 @@ public class CaptchaGui extends SimpleGui {
          successElem = new GuiElementBuilder(goalItem);
          successElem.setName(Component.translatable(getRandomItem().getDescriptionId()).withStyle(ChatFormatting.GREEN));
       }
+      successElem.setComponent(DataComponents.TOOLTIP_DISPLAY, GraphicalItem.NO_SPLIT_TOOLTIP);
       setSlot(successSlot, successElem);
    }
    

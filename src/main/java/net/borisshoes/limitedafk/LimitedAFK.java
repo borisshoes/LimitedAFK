@@ -92,7 +92,7 @@ public class LimitedAFK implements ModInitializer {
       UseBlockCallback.EVENT.register(InteractionsCallback::useBlock);
       AttackEntityCallback.EVENT.register(InteractionsCallback::attackEntity);
       
-      CONFIG = new ConfigManager(MOD_ID, "Ancestral Archetypes", CONFIG_NAME, CONFIG_SETTINGS);
+      CONFIG = new ConfigManager(MOD_ID, "Limited AFK", CONFIG_NAME, CONFIG_SETTINGS);
    }
    
    /**
@@ -148,6 +148,7 @@ public class LimitedAFK implements ModInitializer {
       CommandSourceStack source = context.getSource();
       if(!source.isPlayer()){
          source.sendFailure(Component.translatable("text.limitedafk.must_be_player").withStyle(ChatFormatting.RED));
+         return -1;
       }
       
       ServerPlayer player = source.getPlayer();
